@@ -1,0 +1,19 @@
+# Pinecone vector index. See docs/layers/02-storage.md and docs/adr/0001-pinecone-for-vector-store.md
+# Validated by ledgerlens.core.config.PineconeConfig. API key, cloud, region, active
+# namespace and host (Pinecone Local) come from environment variables.
+index: ledgerlens-chunks
+dimension: 768                 # BAAI/bge-base-en-v1.5
+metric: dotproduct             # required for hybrid dense + sparse search
+spec: serverless
+# One namespace per environment, picked by APP_ENV or PINECONE_NAMESPACE. The AWS deployment
+# (infra/aws) writes and reads `prod`, in a serverless index in the app's own region.
+namespaces: [dev, eval, prod]  # eval runs never pollute prod
+upsert_batch_size: 100
+# Dense weight; sparse weight = 1 - alpha. Tuned on golden set v0 (2026-11-18, exact hybrid
+# scoring): flat at 0.4-0.7, best for R3/R4 at 0.7 (recall@5 0.836 vs 0.698 dense-only).
+# See eval/reports/2026-11-18/tuning_alpha.md.
+hybrid_alpha: 0.7
+# Hybrid candidates R3 reranks. Tuned 2026-11-18: recall@5 0.836 at 20 -> 0.868 at 50
+# (plateau 0.879 at 75+), p95 3.6 s -> 7.3 s on CPU. See tuning_rerank_graph.md.
+query_top_k: 50
+metadata_text_max_bytes: 1024  # chunk text kept in metadata; full text lives in Postgres

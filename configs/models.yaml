@@ -1,0 +1,52 @@
+# Model router aliases -> ordered fallback list of provider/model.
+# See docs/layers/05-model-router.md. Model ids and prices change: keep them only in this
+# file and re-check each provider's docs (links below) before relying on them.
+aliases:
+  fast: [gemini/gemini-3.1-flash-lite, openai/gpt-4o-mini, mistral/mistral-small-2603, ollama/llama3:8b]
+  smart: [openai/gpt-4o, bedrock/global.anthropic.claude-sonnet-5-5, gemini/gemini-4-carbon]
+  local: [ollama/llama3:8b]
+  # Fine-tuned extractor (extraction/finetuned.py, training prompt): the Phase 6a Llama 3 +
+  # LoRA on Ollama first ($0, ml/finetune/Modelfile); API models follow the same prompt if
+  # it is not served. Ollama down = 3 quick retries, model not created = straight to next.
+  extractor: [ollama/ledgerlens-llama3-lora, openai/gpt-4o-mini, gemini/gemini-3.8-flash, mistral/mistral-small-2603]
+  # Generic LLM extractor (llm_extractor.py: its own prompt + the record's JSON schema), and
+  # the fine-tuned extractor's route for purchase orders, payments and contracts.
+  extractor_api: [openai/gpt-4o-mini, gemini/gemini-3.8-flash, mistral/mistral-small-2603]
+  judge: [openai/gpt-4o]  # eval only: one fixed model so scores stay comparable
+
+# Per-deployment overrides, picked with LLM_PROFILE (infra/aws sets `aws`). Each entry
+# replaces a whole alias above. In the cloud the provider's own model goes first for
+# `smart` (no API key: Bedrock uses the task's IAM role), and the extractor skips the
+# local fine-tuned model, since Ollama is not deployed and waiting for it costs retries.
+profiles:
+  aws:
+    smart: [bedrock/global.anthropic.claude-sonnet-5-5, openai/gpt-4o, gemini/gemini-4-carbon]
+    extractor: [openai/gpt-4o-mini, gemini/gemini-3.8-flash, mistral/mistral-small-2603]
+  gcp:
+    smart: [gemini/gemini-4-carbon, openai/gpt-4o, bedrock/global.anthropic.claude-sonnet-5-5]
+    extractor: [gemini/gemini-3.8-flash, openai/gpt-4o-mini, mistral/mistral-small-2603]
+
+# USD per 1M tokens (standard / on-demand tier, text), keyed like the aliases. A model with
+# no entry (or a null in/out) is logged once and its cost recorded as None.
+# Checked 2026-11-11 against:
+#   openai   https://developers.openai.com/api/docs/pricing
+#   gemini   https://aistudio.google.com/docs/pricing  (output includes thinking tokens)
+#   mistral  https://docs.mistral.ai/models/mistral-small-4-0-26-03
+#   bedrock  https://aws.amazon.com/bedrock/pricing/  (global cross-Region profile)
+pricing_usd_per_1m_tokens:
+  openai/gpt-4o: { in: 2.50, out: 10.00 }
+  openai/gpt-4o-mini: { in: 0.15, out: 0.60 }
+  gemini/gemini-3.1-flash-lite: { in: 0.25, out: 1.50 }
+  gemini/gemini-3.8-flash: { in: 0.75, out: 3.75 }  # rises to 1.50 / 7.50 on 2027-01-01
+  gemini/gemini-4-carbon: { in: 2.00, out: 10.00 }  # rises to 4.00 / 20.00 on 2026-12-01
+  mistral/mistral-small-2603: { in: 0.15, out: 0.60 }
+  bedrock/global.anthropic.claude-sonnet-5-5: { in: 2.00, out: 10.00 }
+  ollama/llama3:8b: { in: 0.0, out: 0.0 }
+  ollama/ledgerlens-llama3-lora: { in: 0.0, out: 0.0 }  # local Q4_K_M GGUF
+
+retry: { max_attempts: 3, backoff_s: [1, 2, 4] }
+timeout_s: 60
+
+# Every priced call (alias, provider, model, tokens, cost, latency) is appended here as one
+# JSON line; relative to the repo root, git-ignored. Remove to keep records in memory only.
+cost_log: data/interim/llm_calls.jsonl

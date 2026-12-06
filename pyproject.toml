@@ -1,0 +1,206 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ledgerlens"
+dynamic = ["version"]  # single source: src/ledgerlens/__init__.py
+description = "Agentic GraphRAG system for invoices, purchase orders and contracts."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+    "python-multipart>=0.0.9",  # POST /documents (UploadFile); was only there through mcp
+    # File loading on every upload: PDF page counts / text layer, image inspection.
+    "pymupdf>=1.24",
+    "pillow>=10.0",
+    # Scan clean-up before OCR (deskew, denoise, binarize).
+    "numpy>=1.26",
+    "opencv-python-headless>=4.9",
+    "pytesseract>=0.3.10",  # needs the tesseract binary (see ingestion/ocr/tesseract.py)
+    "rapidfuzz>=3.9",  # vendor name matching
+]
+
+[project.optional-dependencies]
+ingestion = [
+    "sentence-transformers>=3.0",  # dense embeddings (pulls in PyTorch)
+]
+storage = [
+    "pinecone>=10.0",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]",
+    "alembic",
+    "neo4j>=5.20",
+    "redis>=5.0",
+    "arq>=0.26",  # ingestion job queue (workers/ingest_worker.py)
+]
+llm = [
+    "openai",
+    "google-genai",
+    "mistralai",
+    "ollama",
+    "boto3",
+]
+agents = [
+    "langgraph>=1.0",  # the agent graph (ledgerlens.agents)
+    "langchain-core>=1.0",
+    "langchain-mcp-adapters>=0.3",
+    "langgraph-checkpoint-postgres>=2.0",  # runs waiting for approval survive restarts
+    "mcp>=1.20,<2",  # FastMCP server (ledgerlens.mcp_server); 2.x renamed the server API
+]
+ml = [
+    "torch",
+    "transformers",
+    "peft",
+    "bitsandbytes",
+    "datasets",
+    "diffusers",
+    "tensorflow",
+    "scikit-learn",
+]
+synthetic = [
+    # Synthetic documents (ml/synthetic/render): HTML templates -> PDF via PyMuPDF's Story.
+    # WeasyPrint renders them too when installed with its GTK/Pango libraries (Linux/WSL).
+    "jinja2>=3.1",
+    # Classical scan degradations (ml/synthetic/diffusion/augment.py); Stable Diffusion
+    # img2img (diffusers) runs on a GPU from requirements-ml.txt, not here.
+    "albumentations>=1.4",
+]
+finetune = [
+    # Fine-tuning data prep (ml/finetune/prepare_dataset.py) reads CORD's parquet files;
+    # training itself runs on a GPU from requirements-ml.txt.
+    "pyarrow>=15",
+]
+anomaly = [
+    # Keras 3 autoencoder (ml/anomaly/train_autoencoder.py). It runs on TensorFlow (the `ml`
+    # extra) or, where TensorFlow has no wheel (Python 3.14), on PyTorch: KERAS_BACKEND=torch.
+    "keras>=3.5",
+    "scikit-learn>=1.4",  # Isolation Forest baseline (ml/anomaly/evaluate.py)
+]
+eval = [
+    "ragas>=0.4",  # eval/run_ragas.py uses the 0.4 ragas.metrics.collections API
+    "instructor>=1.17",  # older releases import mistralai.async_client, gone in mistralai 1.x
+    "langsmith",
+    "matplotlib",  # eval/ocr_robustness.py --plot
+]
+dev = [
+    "boto3",  # Bedrock contract tests check requests against botocore's service model
+    "pytest>=8",
+    "pytest-cov",
+    "httpx",
+    "ruff",
+    "mypy",
+    "types-PyYAML",
+    "pre-commit",
+]
+
+[tool.hatch.version]
+path = "src/ledgerlens/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ledgerlens"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]  # "." so tests can import eval/ and ml/
+# Integration tests need `docker compose up` and are excluded by default;
+# run them with `pytest -m integration` (or `make test-int`). Live tests need a deployment:
+# `pytest -m live tests/e2e/test_live.py` with LEDGERLENS_LIVE_URL set.
+addopts = "-ra -m 'not integration and not live'"
+markers = [
+    "integration: needs the docker compose services (Postgres, Neo4j, Redis, Pinecone Local)",
+    "live: runs against a deployed environment (LEDGERLENS_LIVE_URL; tests/e2e/test_live.py)",
+]
+filterwarnings = [
+    # Third-party pytest plugin noise (langsmith on Python 3.14); not our code.
+    "ignore::DeprecationWarning:langsmith.*",
+    # Keras 3 on the PyTorch backend calls np.array() on tensors the pre-NumPy-2 way.
+    "ignore::DeprecationWarning:keras.*",
+]
+
+[tool.coverage.run]
+source = ["ledgerlens"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["*.md"]  # keep code samples in docs as written
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ledgerlens", "eval", "ml", "scripts"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = ["src", "."]
+explicit_package_bases = true  # tests/*/conftest.py are tests.<dir>.conftest, not all "conftest"
+strict = true
+files = ["src", "tests"]
+# PyMuPDF ships py.typed but leaves constructors (Document, Rect, ...) unannotated.
+untyped_calls_exclude = ["pymupdf"]
+# Untyped third-party packages get a per-module override instead of a global
+# ignore_missing_imports, e.g.:
+# [[tool.mypy.overrides]]
+# module = ["pytesseract.*"]
+# ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["pytesseract.*", "tokenizers.*", "tiktoken.*"]  # untyped, or not installed by every extra
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The pre-commit mypy env has no PyTorch (a 2 GB wheel), so torch classes are Any there;
+# CI's full mypy run has torch installed and checks these modules fully.
+module = ["ml.synthetic.gan.*"]
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = ["albumentations.*", "diffusers.*", "matplotlib.*"]  # untyped, or not in CI
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["pyarrow.*"]  # no type hints
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# QLoRA training (ml/finetune) calls into transformers / peft, which leave many functions
+# unannotated; peft and bitsandbytes are GPU installs (requirements-ml.txt), not in CI.
+module = ["ml.finetune.*"]
+disallow_untyped_calls = false
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = ["peft.*", "bitsandbytes.*", "transformers.*"]  # GPU-only or not in every env
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["keras.*", "tensorflow.*", "sklearn.*"]  # Keras is only partly typed; not in every env
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*"]  # no inline types; not installed by every extra
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The pre-commit mypy env has no ragas (an eval extra with a large LangChain tree), so its
+# judge / embedding base classes are Any there; CI's full run installs the eval extra.
+module = ["eval.run_ragas"]
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = ["ragas.*"]  # only in the eval extra
+ignore_missing_imports = true
