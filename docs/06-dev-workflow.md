@@ -14,7 +14,8 @@
 ## First-time setup
 
 ```bash
-git clone <repo> && cd LedgerLens
+git clone https://github.com/Devanshupardeshi/LedgerLens-Finance.git
+cd LedgerLens-Finance
 cp .env.example .env            # fill in keys
 uv sync                         # Python deps
 pre-commit install
@@ -23,6 +24,12 @@ make init                       # create Pinecone index, Neo4j constraints, run 
 make data                       # download SROIE / CORD / FUNSD
 make ingest DATASET=sroie       # first ingestion run
 ```
+
+## Running the training notebooks
+
+Authenticate Git in your notebook runtime with an account that can clone the private
+repository. If you upload an existing checkout, point the notebook at that directory
+and skip the clone step. Keep Git credentials in the runtime and out of notebook cells.
 
 ## Environment variables (`.env.example`)
 

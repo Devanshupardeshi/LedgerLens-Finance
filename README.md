@@ -117,9 +117,22 @@ Details: [docs/03-folder-structure.md](docs/03-folder-structure.md)
 
 ## Quick start
 
+To run the dashboard and API together, clone the repository and start Docker Compose.
+These commands use PowerShell and require Docker Desktop.
+
+```powershell
+git clone https://github.com/Devanshupardeshi/LedgerLens-Finance.git
+Set-Location LedgerLens-Finance
+Copy-Item .env.example .env
+docker compose up -d --build --wait
+```
+
+Open the [local dashboard](http://localhost:3000). Configure a model provider in `.env`
+to enable chat. For a Python environment outside Docker, use the following Bash commands.
+
 ```bash
 git clone https://github.com/Devanshupardeshi/LedgerLens-Finance.git
-cd LedgerLens
+cd LedgerLens-Finance
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt    # app deps (API, ingestion, storage, LLMs, agents, eval)
