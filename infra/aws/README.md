@@ -1,6 +1,6 @@
-# infra/aws: LedgerLens on AWS (Terraform)
+# LedgerLens Finance on AWS
 
-The cloud deployment of LedgerLens. [ADR 0002](../../docs/adr/0002-cloud-target.md) records
+Terraform provisions the cloud deployment for LedgerLens Finance. [ADR 0002](../../docs/adr/0002-cloud-target.md) records
 why it is AWS.
 
 | File | What it creates |
@@ -42,7 +42,10 @@ api, worker, mcp --> RDS Postgres, ElastiCache Redis, EFS     (private subnets)
    Buckets are encrypted by default (SSE-S3). The state holds generated secrets (the API key,
    the dashboard password): keep the bucket private.
 3. `cp backend.hcl.example backend.hcl` and `cp terraform.tfvars.example terraform.tfvars`,
-   then edit both. Both are git-ignored.
+   then edit both. Both are git-ignored. Set `github_repository` to the full `owner/name`
+   of the repository running the workflows. This copy defaults to `Devanshupardeshi/LedgerLens-Finance`.
+   The build role trusts `main` in that repository and the deploy role trusts its
+   `production` environment.
 
 ## Apply
 
