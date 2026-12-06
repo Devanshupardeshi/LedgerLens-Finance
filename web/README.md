@@ -1,6 +1,6 @@
-# LedgerLens dashboard
+# LedgerLens Finance dashboard
 
-Next.js (App Router, TypeScript, Tailwind CSS) front end for the LedgerLens API
+Next.js (App Router, TypeScript, Tailwind CSS) front end for the LedgerLens Finance API
 (`docs/layers/10-deployment.md`, "Dashboard").
 
 ```bash

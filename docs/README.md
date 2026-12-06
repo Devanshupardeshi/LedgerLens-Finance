@@ -1,6 +1,6 @@
-# LedgerLens Documentation
+# LedgerLens Finance Documentation
 
-LedgerLens is an **agentic GraphRAG system for invoices, purchase orders and contracts**.
+LedgerLens Finance is an **agentic GraphRAG system for invoices, purchase orders and contracts**.
 It reads documents, links them in a knowledge graph, answers questions about them,
 flags suspicious invoices, and drafts payment reminders.
 

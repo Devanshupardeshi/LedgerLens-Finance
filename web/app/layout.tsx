@@ -21,7 +21,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "LedgerLens", template: "%s · LedgerLens" },
+  title: { default: "LedgerLens Finance", template: "%s · LedgerLens Finance" },
   description: "Accounts-payable ledger: documents, questions, anomalies and reminders.",
 };
 

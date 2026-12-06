@@ -1,13 +1,12 @@
-# LedgerLens
+# LedgerLens Finance
 
 [![CI](https://github.com/Devanshupardeshi/LedgerLens-Finance/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Devanshupardeshi/LedgerLens-Finance/actions/workflows/ci.yml)
 [![Eval](https://github.com/Devanshupardeshi/LedgerLens-Finance/actions/workflows/eval.yml/badge.svg?branch=main)](https://github.com/Devanshupardeshi/LedgerLens-Finance/actions/workflows/eval.yml)
 
-**Agentic GraphRAG for invoices, purchase orders and contracts.**
-
-LedgerLens reads invoices, POs, payments and contracts (PDFs and scans), links them in a
-knowledge graph, answers questions about them, flags suspicious or duplicate invoices,
-and drafts payment reminders.
+LedgerLens Finance helps accounts payable teams review invoices, purchase orders, payments,
+and contracts. It extracts information from PDFs and scans, connects matching records in a
+knowledge graph, and lets reviewers ask questions across related documents. Reviewers can
+inspect flagged invoices and approve payment reminder drafts for manual sending.
 
 > **v1.0.0**: every phase of the [roadmap](docs/04-implementation-roadmap.md) is built.
 > Still open, with the reason in each phase's Status:

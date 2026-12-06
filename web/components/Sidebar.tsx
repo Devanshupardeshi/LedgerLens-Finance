@@ -14,7 +14,7 @@ export function Sidebar({ footer }: { footer?: ReactNode }) {
         >
           LL
         </span>
-        <span className="text-lg font-semibold tracking-tight">LedgerLens</span>
+        <span className="text-lg font-semibold tracking-tight">LedgerLens Finance</span>
       </div>
       <nav aria-label="Main" className="flex-1 px-3">
         <Suspense fallback={<NavList pathname={null} />}>

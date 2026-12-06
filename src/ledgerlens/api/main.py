@@ -225,7 +225,7 @@ def create_app(agents: AgentProvider | None = None) -> FastAPI:
     configure_logging(get_settings().log_level)
     app = FastAPI(
         lifespan=lifespan,
-        title="LedgerLens API",
+        title="LedgerLens Finance API",
         version=__version__,
         description="Agentic GraphRAG over invoices, purchase orders and contracts.",
     )
